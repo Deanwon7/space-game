@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지윤 vs 지훈 게임</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    overflow: hidden;
+    color: white;
+    font-family: Arial;
+}
+
+#game {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* 중앙 라인 */
+#divider {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2px;
+    height: 100%;
+    background: white;
+}
+
+/* 플레이어 */
+.player {
+    position: absolute;
+    bottom: 20px;
+    font-size: 35px;
+}
+
+/* 지윤 (왼쪽) */
+#jiyoon {
+    left: 25%;
+}
+
+/* 지훈 (오른쪽) */
+#jihoon {
+    left: 75%;
+}
+
+/* 소행성 */
+.asteroid {
+    position: absolute;
+    top: -50px;
+    font-size: 25px;
+}
+
+/* 점수 */
+.score {
+    position: absolute;
+    top: 10px;
+    font-size: 16px;
+}
+
+/* 위치 */
+#scoreLeft { left: 10px; }
+#scoreRight { right: 10px; }
+
+/* 게임오버 */
+#gameOver {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 18px;
+    border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+    <div id="divider"></div>
+
+    <!-- 플레이어 -->
+    <div id="jiyoon" class="player">👧</div>
+    <div id="jihoon" class="player">👦</div>
+
+    <!-- 점수 -->
+    <div id="scoreLeft" class="score">지윤: 0</div>
+    <div id="scoreRight" class="score">지훈: 0</div>
+
+    <!-- 게임오버 -->
+    <div id="gameOver">
+        <h1 id="winnerText"></h1>
+        <button onclick="restart()">다시 하기</button>
+    </div>
+
+</div>
+
+<script>
+
+// ======================
+// 기본 변수
+// ======================
+let jiyoonX = window.innerWidth * 0.25;
+let jihoonX = window.innerWidth * 0.75;
+
+let scoreL = 0;
+let scoreR = 0;
+
+let asteroids = [];
+let running = true;
+
+// ======================
+// 터치 조작
+// ======================
+document.addEventListener("touchstart", function(e) {
+
+    let x = e.touches[0].clientX;
+
+    // 왼쪽 영역 (지윤)
+    if (x < window.innerWidth / 2) {
+        jiyoonX += (Math.random() > 0.5 ? 40 : -40);
+        if (jiyoonX < 20) jiyoonX = 20;
+        if (jiyoonX > window.innerWidth/2 - 20) jiyoonX = window.innerWidth/2 - 20;
+        document.getElementById("jiyoon").style.left = jiyoonX + "px";
+    }
+    // 오른쪽 영역 (지훈)
+    else {
+        jihoonX += (Math.random() > 0.5 ? 40 : -40);
+        if (jihoonX < window.innerWidth/2 + 20) jihoonX = window.innerWidth/2 + 20;
+        if (jihoonX > window.innerWidth - 20) jihoonX = window.innerWidth - 20;
+        document.getElementById("jihoon").style.left = jihoonX + "px";
+    }
+
+});
+
+// ======================
+// 소행성 생성
+// ======================
+function createAsteroid(side) {
+
+    let a = document.createElement("div");
+    a.className = "asteroid";
+    a.innerText = "☄️";
+
+    let x;
+
+    // 왼쪽 영역
+    if (side === "left") {
+        x = Math.random() * (window.innerWidth/2 - 30);
+    } else {
+        x = window.innerWidth/2 + Math.random() * (window.innerWidth/2 - 30);
+    }
+
+    a.style.left = x + "px";
+
+    document.getElementById("game").appendChild(a);
+
+    asteroids.push({
+        el: a,
+        x: x,
+        y: -50,
+        side: side
+    });
+}
+
+// ======================
+// 충돌 체크
+// ======================
+function hit(a, px) {
+    return Math.abs(a.x - px) < 30 && a.y > window.innerHeight - 80;
+}
+
+// ======================
+// 게임 루프
+// ======================
+function loop() {
+
+    if (!running) return;
+
+    scoreL++;
+    scoreR++;
+
+    document.getElementById("scoreLeft").innerText = "지윤: " + scoreL;
+    document.getElementById("scoreRight").innerText = "지훈: " + scoreR;
+
+    if (Math.random() < 0.03) createAsteroid("left");
+    if (Math.random() < 0.03) createAsteroid("right");
+
+    asteroids.forEach((a, i) => {
+
+        a.y += 3;
+        a.el.style.top = a.y + "px";
+
+        // 지윤 충돌
+        if (a.side === "left" && hit(a, jiyoonX)) {
+            endGame("지훈 승리! 🎉");
+        }
+
+        // 지훈 충돌
+        if (a.side === "right" && hit(a, jihoonX)) {
+            endGame("지윤 승리! 🎉");
+        }
+
+        if (a.y > window.innerHeight) {
+            a.el.remove();
+            asteroids.splice(i, 1);
+        }
+
+    });
+
+    requestAnimationFrame(loop);
+}
+
+// ======================
+// 게임 종료
+// ======================
+function endGame(text) {
+    running = false;
+    document.getElementById("winnerText").innerText = text;
+    document.getElementById("gameOver").style.display = "flex";
+}
+
+// ======================
+// 재시작
+// ======================
+function restart() {
+    location.reload();
+}
+
+// 시작
+loop();
+
+</script>
+
+</body>
+</html>
